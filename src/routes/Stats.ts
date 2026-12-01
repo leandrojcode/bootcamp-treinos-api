@@ -12,6 +12,7 @@ export const statsRoutes = async (app: FastifyInstance) => {
     method: "GET",
     url: "/", // O prefixo /stats será configurado no registro do index.ts
     schema: {
+      operationId: "getStats",
       tags: ["Stats"],
       summary: "Get dashboard stats data",
       querystring: GetStatsQuerySchema,
