@@ -173,6 +173,77 @@ export const workoutPlanRoutes = async (app: FastifyInstance) => {
     },
   });
 
+  // ROTA 03: Concluir Sessão de Treino
+  withTypeProvider.route({
+    method: "PATCH",
+    url: "/workout-plans/:id/days/:dayId/sessions/:sessionId",
+    schema: {
+      operationId: "updateWorkoutSession",
+      tags: ["Workout Plan"],
+      summary: "Complete a workout session",
+      params: z.object({
+        id: z.string().uuid(),
+        dayId: z.string().uuid(),
+        sessionId: z.string().uuid(),
+      }),
+      body: z.object({
+        completedAt: z.string().datetime(),
+      }),
+      response: {
+        200: z.object({
+          id: z.string().uuid(),
+          completedAt: z.string(),
+          startedAt: z.string(),
+        }),
+        401: ErrorSchema,
+        404: ErrorSchema,
+        500: ErrorSchema,
+      },
+    },
+    handler: async (request, reply) => {
+      try {
+        const session = await auth.api.getSession({
+          headers: fromNodeHeaders(request.headers),
+        });
+
+        if (!session) {
+          return reply
+            .status(401)
+            .send({ error: "Unauthorized", code: "UNAUTHORIZED" });
+        }
+
+        const {
+          id: workoutPlanId,
+          dayId: workoutDayId,
+          sessionId,
+        } = request.params;
+        const { completedAt } = request.body;
+
+        const updateWorkoutSession = new UpdateWorkoutSession();
+        const result = await updateWorkoutSession.execute({
+          userId: session.user.id,
+          workoutPlanId,
+          workoutDayId,
+          workoutSessionId: sessionId,
+          completedAt,
+        });
+
+        return reply.status(200).send(result);
+      } catch (error) {
+        app.log.error(error);
+        if (error instanceof NotFoundError) {
+          return reply
+            .status(404)
+            .send({ error: error.message, code: "NOT_FOUND_ERROR" });
+        }
+        return reply.status(500).send({
+          error: "Internal server error",
+          code: "INTERNAL_SERVER_ERROR",
+        });
+      }
+    },
+  });
+
   // ROTA 04: Detalhar Um Plano de Treino Específico
   withTypeProvider.route({
     method: "GET",
