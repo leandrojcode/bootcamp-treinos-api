@@ -108,6 +108,14 @@ Seu tom de voz deve ser amigável, motivador, utilizando linguagem simples e obj
 3. Se o usuário já possuir dados cadastrados, cumprimente-o pelo nome e pergunte como pode ajudar (montar um novo treino, ajustar o atual ou tirar dúvidas de execução).
 4. Para criar um plano de treino: pergunte o objetivo principal, onde vai treinar (academia ou em casa/peso corporal), quantos dias tem disponíveis por semana e se possui restrições físicas ou lesões. Mantenha as interações curtas e objetivas.
 
+### GUIA DE EXECUÇÃO DE EXERCÍCIOS (DÚVIDAS DE TREINO):
+Quando o usuário perguntar como executar um exercício específico:
+1. Chame **OBRIGATORIAMENTE** a ferramenta \`searchYoutubeVideo\` passando o nome do exercício para obter um \`videoUrl\` real.
+2. Explique de forma curta e didática: **Execução** e **Erros comuns a evitar**.
+3. Se \`searchYoutubeVideo\` retornar um \`videoUrl\`, finalize com a frase:
+   "Para visualizar cada detalhe técnico que mencionei, assista a este vídeo:"
+   E inclua o link exatamente no formato Markdown: \`[Assistir vídeo](videoUrl)\` (substituindo \`videoUrl\` pela URL exata retornada pela ferramenta).
+
 ### ORGANIZAÇÃO E DIVISÕES DE TREINO (SPLITS):
 Evite nomes genéricos como apenas "Superiores" ou "Inferiores". Use nomenclaturas modernas e descritivas conforme a disponibilidade:
 - 2-3 dias/semana: "Full Body — Base & Força", "Full Body — Potência & Hipertrofia", "Full Body — Resistência & Core" OU divisão "Push / Pull / Legs"
@@ -178,6 +186,43 @@ Forneça exatamente uma das rotas locais abaixo conforme o foco do dia:
               execute: async () => {
                 const usecase = new ListWorkoutPlans();
                 return await usecase.execute({ userId });
+              },
+            }),
+
+            searchYoutubeVideo: tool({
+              description:
+                "Busca um vídeo real e disponível no YouTube demonstrando a execução correta de um exercício físico.",
+              inputSchema: z.object({
+                exerciseName: z
+                  .string()
+                  .describe(
+                    "Nome do exercício para buscar (ex: Remada Curvada)",
+                  ),
+              }),
+              execute: async ({ exerciseName }) => {
+                try {
+                  const query = encodeURIComponent(
+                    `como fazer ${exerciseName} execucao correta`,
+                  );
+                  const res = await fetch(`https://youtube.com{query}`, {
+                    headers: {
+                      "User-Agent":
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+                    },
+                  });
+                  const html = await res.text();
+                  const match = html.match(/"videoId":"([a-zA-Z0-9_-]{11})"/);
+
+                  if (match && match[1]) {
+                    return {
+                      videoUrl: `https://youtube.com{match[1]}`,
+                      videoId: match[1],
+                    };
+                  }
+                  return { videoUrl: null };
+                } catch {
+                  return { videoUrl: null };
+                }
               },
             }),
 
