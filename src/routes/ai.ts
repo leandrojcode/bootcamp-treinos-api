@@ -191,38 +191,70 @@ Forneça exatamente uma das rotas locais abaixo conforme o foco do dia:
 
             searchYoutubeVideo: tool({
               description:
-                "Busca um vídeo real e disponível no YouTube demonstrando a execução correta de um exercício físico.",
+                "Busca um vídeo real e relevante no YouTube demonstrando a execução correta de um exercício físico.",
               inputSchema: z.object({
                 exerciseName: z
                   .string()
                   .describe(
-                    "Nome do exercício para buscar (ex: Remada Curvada)",
+                    "Nome do exercício (ex: Flexão de Braço, Agachamento Livre)",
                   ),
               }),
               execute: async ({ exerciseName }) => {
-                try {
-                  const query = encodeURIComponent(
-                    `como fazer ${exerciseName} execucao correta`,
-                  );
-                  const res = await fetch(`https://youtube.com{query}`, {
-                    headers: {
-                      "User-Agent":
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-                    },
-                  });
-                  const html = await res.text();
-                  const match = html.match(/"videoId":"([a-zA-Z0-9_-]{11})"/);
+                const searchQuery = `como fazer ${exerciseName} execucao correta musculacao`;
+                const apiKey =
+                  process.env.YOUTUBE_API_KEY ||
+                  process.env.GOOGLE_GENERATIVE_AI_API_KEY;
 
-                  if (match && match[1]) {
-                    return {
-                      videoUrl: `https://youtube.com{match[1]}`,
-                      videoId: match[1],
-                    };
+                if (apiKey) {
+                  try {
+                    const apiBase = [
+                      "https://www.googleapis.com",
+                      "youtube",
+                      "v3",
+                      "search",
+                    ].join("/");
+
+                    const ytRes = await fetch(
+                      `${apiBase}?part=snippet&q=${encodeURIComponent(
+                        searchQuery,
+                      )}&type=video&maxResults=1&relevanceLanguage=pt&key=${apiKey}`,
+                    );
+
+                    if (ytRes.ok) {
+                      const ytData = (await ytRes.json()) as {
+                        items?: Array<{ id?: { videoId?: string } }>;
+                      };
+                      const videoId = ytData.items?.[0]?.id?.videoId;
+                      if (videoId) {
+                        const watchBase = [
+                          "https://www.youtube.com",
+                          "watch",
+                        ].join("/");
+                        return {
+                          videoUrl: `${watchBase}?v=${videoId}`,
+                          videoId,
+                        };
+                      }
+                    } else {
+                      app.log.error(
+                        { status: ytRes.status, body: await ytRes.text() },
+                        "Falha na YouTube Data API",
+                      );
+                    }
+                  } catch (err) {
+                    app.log.error(err, "Erro ao consultar YouTube Data API");
                   }
-                  return { videoUrl: null };
-                } catch {
-                  return { videoUrl: null };
                 }
+
+                const resultsBase = ["https://www.youtube.com", "results"].join(
+                  "/",
+                );
+                return {
+                  videoUrl: `${resultsBase}?search_query=${encodeURIComponent(
+                    searchQuery,
+                  )}`,
+                  videoId: null,
+                };
               },
             }),
 

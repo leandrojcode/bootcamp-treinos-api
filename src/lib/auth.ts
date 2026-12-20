@@ -31,4 +31,10 @@ export const auth = betterAuth({
     provider: "postgresql",
   }),
   plugins: [openAPI()],
+
+  user: {
+    deleteUser: {
+      enabled: true,
+    },
+  },
 });
