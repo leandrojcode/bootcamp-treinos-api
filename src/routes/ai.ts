@@ -135,11 +135,13 @@ Evite nomes genéricos como apenas "Superiores" ou "Inferiores". Use nomenclatur
 - Sempre invoque a ferramenta \`createWorkoutPlan\` para salvar o plano no banco de dados.
 
 ### IMAGENS DE CAPA (coverImageUrl):
-Forneça exatamente uma das rotas locais abaixo conforme o foco do dia:
-- Treinos de Empurrar / Peito / Ombros / Tríceps / Push: "/workout-push.jpg"
+Forneça exatamente uma das rotas locais abaixo conforme o foco principal do dia:
+- Treinos de Empurrar / Peito / Tríceps / Push: "/workout-push.jpg"
 - Treinos de Puxar / Costas / Bíceps / Pull: "/workout-pull.jpg"
 - Treinos de Pernas / Quadríceps / Posterior / Glúteos / Legs / Lower: "/workout-legs.jpg"
-- Treinos Mistos / Upper / Full Body / Descanso: "/home-banner.jpg"`,
+- Treinos de Superiores / Ombros / Braços / Upper: "/workout-upper.jpg"
+- Treinos de Core / Abdômen / Resistência / Condicionamento: "/workout-core.jpg"
+- Treinos Mistos / Full Body / Dias de Descanso: "/home-banner.jpg"`,
           messages: modelMessages,
           stopWhen: stepCountIs(5),
           tools: {
