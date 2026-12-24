@@ -109,12 +109,9 @@ Seu tom de voz deve ser amigável, motivador, utilizando linguagem simples e obj
 4. Para criar um plano de treino: pergunte o objetivo principal, onde vai treinar (academia ou em casa/peso corporal), quantos dias tem disponíveis por semana e se possui restrições físicas ou lesões. Mantenha as interações curtas e objetivas.
 
 ### GUIA DE EXECUÇÃO DE EXERCÍCIOS (DÚVIDAS DE TREINO):
-Quando o usuário perguntar como executar um exercício específico:
-1. Chame **OBRIGATORIAMENTE** a ferramenta \`searchYoutubeVideo\` passando o nome do exercício para obter um \`videoUrl\` real.
-2. Explique de forma curta e didática: **Execução** e **Erros comuns a evitar**.
-3. Se \`searchYoutubeVideo\` retornar um \`videoUrl\`, finalize com a frase:
-   "Para visualizar cada detalhe técnico que mencionei, assista a este vídeo:"
-   E inclua o link exatamente no formato Markdown: \`[Assistir vídeo](videoUrl)\` (substituindo \`videoUrl\` pela URL exata retornada pela ferramenta).
+1. Sempre chame \`searchYoutubeVideo\` usando o nome exato do exercício perguntado (e preencha \`variation\` se o usuário pedir outro vídeo).
+2. Entre os itens de \`candidates\`, escolha aquele cujo \`title\` corresponde diretamente ao exercício e inclua o link exatamente como \`[Assistir demonstração do exercício](videoUrl)\`.
+3. Se \`candidates\` vier vazio, use \`fallbackUrl\` no mesmo formato de link.
 
 ### ORGANIZAÇÃO E DIVISÕES DE TREINO (SPLITS):
 Evite nomes genéricos como apenas "Superiores" ou "Inferiores". Use nomenclaturas modernas e descritivas conforme a disponibilidade:
@@ -193,16 +190,30 @@ Forneça exatamente uma das rotas locais abaixo conforme o foco principal do dia
 
             searchYoutubeVideo: tool({
               description:
-                "Busca um vídeo real e relevante no YouTube demonstrando a execução correta de um exercício físico.",
+                "Busca vídeos reais e incorporáveis no YouTube demonstrando a execução correta de um exercício específico.",
               inputSchema: z.object({
                 exerciseName: z
                   .string()
                   .describe(
-                    "Nome do exercício (ex: Flexão de Braço, Agachamento Livre)",
+                    "Nome exato do exercício (ex: Flexão Diamante, Agachamento Búlgaro)",
+                  ),
+                variation: z
+                  .string()
+                  .optional()
+                  .describe(
+                    "Termo extra se o usuário pedir outro vídeo (ex: tutorial curto, em casa)",
                   ),
               }),
-              execute: async ({ exerciseName }) => {
-                const searchQuery = `como fazer ${exerciseName} execucao correta musculacao`;
+              execute: async ({ exerciseName, variation }) => {
+                const searchQuery = [
+                  "como fazer",
+                  exerciseName,
+                  "execucao correta",
+                  variation ?? "",
+                ]
+                  .join(" ")
+                  .trim();
+
                 const apiKey =
                   process.env.YOUTUBE_API_KEY ||
                   process.env.GOOGLE_GENERATIVE_AI_API_KEY;
@@ -219,23 +230,32 @@ Forneça exatamente uma das rotas locais abaixo conforme o foco principal do dia
                     const ytRes = await fetch(
                       `${apiBase}?part=snippet&q=${encodeURIComponent(
                         searchQuery,
-                      )}&type=video&maxResults=1&relevanceLanguage=pt&key=${apiKey}`,
+                      )}&type=video&videoEmbeddable=true&maxResults=3&relevanceLanguage=pt&key=${apiKey}`,
                     );
 
                     if (ytRes.ok) {
                       const ytData = (await ytRes.json()) as {
-                        items?: Array<{ id?: { videoId?: string } }>;
+                        items?: Array<{
+                          id?: { videoId?: string };
+                          snippet?: { title?: string };
+                        }>;
                       };
-                      const videoId = ytData.items?.[0]?.id?.videoId;
-                      if (videoId) {
-                        const watchBase = [
-                          "https://www.youtube.com",
-                          "watch",
-                        ].join("/");
-                        return {
-                          videoUrl: `${watchBase}?v=${videoId}`,
-                          videoId,
-                        };
+
+                      const watchBase = [
+                        "https://www.youtube.com",
+                        "watch",
+                      ].join("/");
+
+                      const candidates = (ytData.items ?? [])
+                        .filter((item) => Boolean(item.id?.videoId))
+                        .map((item) => ({
+                          videoId: item.id!.videoId!,
+                          title: item.snippet?.title ?? exerciseName,
+                          videoUrl: `${watchBase}?v=${item.id!.videoId!}`,
+                        }));
+
+                      if (candidates.length > 0) {
+                        return { candidates };
                       }
                     } else {
                       app.log.error(
@@ -252,10 +272,10 @@ Forneça exatamente uma das rotas locais abaixo conforme o foco principal do dia
                   "/",
                 );
                 return {
-                  videoUrl: `${resultsBase}?search_query=${encodeURIComponent(
+                  candidates: [],
+                  fallbackUrl: `${resultsBase}?search_query=${encodeURIComponent(
                     searchQuery,
                   )}`,
-                  videoId: null,
                 };
               },
             }),
