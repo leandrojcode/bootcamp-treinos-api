@@ -1,13 +1,23 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import pg from "pg";
 import { PrismaClient } from "../generated/prisma/index.js";
+import { env } from "./env.js";
 
-// 1. Cria a piscina de conexões nativa do Linux para o PostgreSQL do Docker
-const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL,
-});
+const globalForPrisma = globalThis as unknown as {
+  prisma?: PrismaClient;
+};
 
-const adapter = new PrismaPg(pool);
+const createPrismaClient = () => {
+  const pool = new pg.Pool({
+    connectionString: env.DATABASE_URL,
+  });
 
-// 2. Instancia o cliente do Prisma v7 passando o adaptador obrigatório
-export const prisma = new PrismaClient({ adapter });
+  const adapter = new PrismaPg(pool);
+  return new PrismaClient({ adapter });
+};
+
+export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+
+if (env.NODE_ENV !== "production") {
+  globalForPrisma.prisma = prisma;
+}

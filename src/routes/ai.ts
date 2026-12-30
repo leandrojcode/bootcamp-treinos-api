@@ -9,7 +9,7 @@ import {
 import { fromNodeHeaders } from "better-auth/node";
 import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import z from "zod";
-
+import { env } from "../lib/env.js";
 import { auth } from "../lib/auth.js";
 import { CreateWorkoutPlan } from "../usecases/CreateWorkoutPlan.js";
 import { GetUserTrainData } from "../usecases/GetUserTrainData.js";
@@ -215,8 +215,7 @@ Forneça exatamente uma das rotas locais abaixo conforme o foco principal do dia
                   .trim();
 
                 const apiKey =
-                  process.env.YOUTUBE_API_KEY ||
-                  process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+                  env.YOUTUBE_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY;
 
                 if (apiKey) {
                   try {
@@ -304,7 +303,7 @@ Forneça exatamente uma das rotas locais abaixo conforme o foco principal do dia
         return result.toUIMessageStreamResponse({
           headers: {
             "Access-Control-Allow-Origin":
-              request.headers.origin || "http://localhost:3001",
+              request.headers.origin || env.WEB_APP_BASE_URL,
             "Access-Control-Allow-Credentials": "true",
           },
         });

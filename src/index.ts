@@ -10,7 +10,7 @@ import {
   validatorCompiler,
 } from "fastify-type-provider-zod";
 import { z } from "zod";
-
+import { env } from "./lib/env.js";
 import { auth } from "./lib/auth.js";
 import { authRoutes } from "./routes/auth.js";
 import { workoutPlanRoutes } from "./routes/WorkoutPlan.js";
@@ -28,11 +28,7 @@ app.setSerializerCompiler(serializerCompiler);
 
 // Configuração do CORS para comunicação com o Frontend
 await app.register(fastifyCors, {
-  origin: [
-    "http://localhost:3000",
-    "http://localhost:3001",
-    "http://localhost:3002",
-  ],
+  origin: [env.WEB_APP_BASE_URL],
   credentials: true,
 });
 
@@ -46,8 +42,8 @@ await app.register(fastifySwagger, {
     },
     servers: [
       {
-        description: "Localhost",
-        url: "http://localhost:3000",
+        description: "API Base URL",
+        url: env.API_BASE_URL,
       },
     ],
   },
@@ -167,7 +163,7 @@ app.route({
 
 // Inicialização do Servidor
 try {
-  await app.listen({ port: Number(process.env.PORT) || 3000, host: "0.0.0.0" });
+  await app.listen({ port: env.PORT, host: "0.0.0.0" });
 } catch (err) {
   app.log.error(err);
   process.exit(1);
