@@ -3,6 +3,7 @@ import fastifyCors from "@fastify/cors";
 import fastifySwagger from "@fastify/swagger";
 import fastifyApiReference from "@scalar/fastify-api-reference";
 import Fastify from "fastify";
+import pinoPretty from "pino-pretty";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import {
   jsonSchemaTransform,
@@ -19,8 +20,20 @@ import { statsRoutes } from "./routes/Stats.js";
 import { aiRoutes } from "./routes/ai.js";
 import { meRoutes } from "./routes/me.js";
 
+const envToLogger = {
+  development: {
+    stream: pinoPretty({
+      colorize: true,
+      translateTime: "HH:MM:ss Z",
+      ignore: "pid,hostname",
+    }),
+  },
+  production: true,
+  test: false,
+};
+
 const app = Fastify({
-  logger: true,
+  logger: envToLogger[env.NODE_ENV],
 });
 
 app.setValidatorCompiler(validatorCompiler);
