@@ -20,7 +20,7 @@ FROM deps AS build
 
 COPY . .
 
-RUN DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/postgres" pnpm exec prisma generate && pnpm run build && cp -r src/generated dist/generated
+RUN DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/postgres" pnpm exec prisma generate && pnpm run build && rm -rf dist/src/generated && cp -r src/generated dist/src/generated
 
 # ------- Production -------
 FROM base AS production
@@ -33,4 +33,4 @@ COPY --from=build /app/dist ./dist
 
 EXPOSE 3000
 
-CMD ["node", "dist/index.js"]
+CMD ["node", "dist/src/index.js"]

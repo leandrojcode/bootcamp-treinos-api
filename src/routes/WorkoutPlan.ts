@@ -8,7 +8,7 @@ import {
   NotFoundError,
   WorkoutPlanNotActiveError,
 } from "../errors/index.js";
-import { WeekDay } from "../generated/prisma/index.js";
+import { WeekDay } from "../generated/prisma/client.js";
 import { auth } from "../lib/auth.js";
 import { ErrorSchema, WorkoutPlanSchema } from "../schemas/index.js";
 

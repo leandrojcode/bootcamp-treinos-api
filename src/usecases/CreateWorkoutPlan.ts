@@ -1,4 +1,4 @@
-import { Prisma, WeekDay } from "../generated/prisma/index.js";
+import { Prisma, WeekDay } from "../generated/prisma/client.js";
 import { prisma } from "../lib/db.js";
 
 export interface CreateWorkoutPlanDTO {

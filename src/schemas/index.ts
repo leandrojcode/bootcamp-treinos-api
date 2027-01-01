@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { WeekDay } from "../generated/prisma/index.js";
+import { WeekDay } from "../generated/prisma/client.js";
 
 export const ErrorSchema = z.object({
   error: z.string(),
